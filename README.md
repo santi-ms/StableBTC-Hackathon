@@ -1,111 +1,119 @@
-🪙 StableBTC — BTC-backed Loans on Starknet
+# StableBTC
 
-**StableBTC** es un protocolo DeFi de préstamos **sobrecolateralizados con Bitcoin tokenizado (tBTC)**, desplegado en **Starknet Sepolia**.  
-Permite depositar BTC como colateral y obtener liquidez instantánea en **sUSD** de forma no-custodial y transparente.
+Protocolo DeFi de préstamos sobrecolateralizados con Bitcoin tokenizado (tBTC) sobre **Starknet**. El usuario deposita tBTC como colateral y emite **sUSD**, una stablecoin propia, sin custodios intermedios.
 
----
+Lo construí para una hackatón de Starknet y está desplegado en **Starknet Sepolia** (testnet).
 
-## 🌐 Demo en producción
-🔗 **[https://stablebtc.vercel.app](https://stablebtc.vercel.app)**
+**Demo:** [stablebtc.vercel.app](https://stablebtc.vercel.app)
 
----
+## Qué hace
 
-## ⚙️ Stack técnico
+- **Depositar y retirar colateral** (tBTC) en un vault por usuario.
+- **Emitir y devolver sUSD** contra ese colateral, con control de LTV en el contrato.
+- **Liquidar** posiciones que caen por debajo del ratio mínimo, con penalidad para el deudor.
+- **Swap de sUSD a USDT** desde la interfaz, contra un router mock o un DEX (JediSwap / Ekubo).
+- **Dashboard** con LTV, salud del vault e historial de transacciones con links a Voyager.
 
-| Componente | Tecnología |
-|-------------|-------------|
-| **Frontend** | Next.js 15 (App Router) + TypeScript + TailwindCSS + shadcn/ui |
-| **Contratos** | Cairo 1 (Starknet Sepolia) |
-| **Toolchain** | Scarb 2.12.1 / Foundry v0.23 / starknet.js + starknetkit |
-| **Infraestructura** | Docker + Dev Containers (WSL2 Ubuntu) |
-| **Deploy** | Vercel (Frontend) |
-| **Wallets** | Starknet Sepolia RPC + Argent X / Braavos |
+### Parámetros del protocolo
 
----
+Se definen al desplegar `VaultManager`. Valores de referencia:
 
-## 🚀 Características principales
+| Parámetro | Valor |
+|-----------|-------|
+| LTV máximo | 66% |
+| Ratio de liquidación | 150% |
+| Penalidad de liquidación | 10% |
 
-- 🧮 Préstamos sobrecolateralizados con **tBTC**
-- 💰 Stablecoin **sUSD** emitida por el contrato **VaultManager**
-- 🔒 Totalmente **no-custodial / on-chain**
-- ⚡ Interfaz moderna con **LTV visual**, botones y métricas en tiempo real
-- 🔄 Integración de **swap a USDT** (Ekubo / JediSwap)
-- 📈 Oráculo personalizado con actualización off-chain (pipeline Python)
+## Stack
 
----
+| Capa | Tecnología |
+|------|------------|
+| Contratos | Cairo 1, Scarb 2.12, Starknet Foundry |
+| Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| Web3 | starknet.js 8, starknetkit (Argent X / Braavos) |
+| Estado | TanStack Query |
+| Entorno | Dev Container (Docker) |
+| Deploy | Vercel |
 
-## 🧱 Estructura del proyecto
+## Estructura
 
-stablebtc/
-│
-├── contracts/ # Contratos Cairo 1 (VaultManager, StableToken, Oracle, etc.)
-├── frontend/ # Frontend (Next.js 15)
-│ ├── app/ # App Router
-│ │ ├── (site)/ # Landing page pública
-│ │ └── app/ # Dashboard principal (dApp)
-│ ├── src/ # Hooks, servicios, componentes y lógica de conexión
-│ └── public/ # Assets estáticos
-└── README.md
+```
+.
+├── contracts/
+│   ├── vault_manager/   # Vault: depósito, retiro, mint, repay, liquidación y oráculo mock
+│   ├── stable_token/    # Token sUSD (ERC-20 que solo emite el vault)
+│   └── mock_router/     # Router de swap mock para la demo
+├── frontend/
+│   ├── app/(site)/      # Landing pública (/)
+│   ├── app/app/         # dApp (/app)
+│   ├── components/      # Componentes de UI
+│   ├── lib/             # ABIs y utilidades
+│   └── src/             # Hooks, servicios de swap y secciones de la landing
+├── .devcontainer/       # Entorno con Starknet Foundry
+└── snfoundry.toml       # Config de sncast para desplegar en Sepolia
+```
 
-yaml
-Copiar código
+## Cómo correrlo
 
----
+### Frontend
 
-## 🧰 Instalación local (WSL + DevContainer)
+Requiere Node 22.
 
-1. Cloná el repo:
+```bash
+cd frontend
+cp .env.example .env.local   # completá RPC y direcciones de contratos
+npm install
+npm run dev
+```
 
-   ```bash
-   git clone https://github.com/santi-ms/stablebtc.git
-   cd stablebtc
-Abrí el proyecto en VS Code y seleccioná
-👉 “Reopen in Container”
+Abrí http://localhost:3000. La landing está en `/` y la dApp en `/app`. Para usar la dApp hace falta una wallet de Starknet (Argent X o Braavos) en Sepolia.
 
-Compilá los contratos:
+Otros scripts: `npm run build`, `npm run lint`, `npm run typecheck`.
 
-bash
-Copiar código
-cd contracts
+### Contratos
+
+La forma más simple es abrir el repo en VS Code con **Dev Containers: Reopen in Container**. Con [Scarb](https://docs.swmansion.com/scarb/) instalado:
+
+```bash
+cd contracts/vault_manager
 scarb build
-Corré el frontend:
+```
 
-bash
-Copiar código
-cd ../frontend
-pnpm install
-pnpm next dev
-Abrí http://localhost:3000
+Lo mismo en `contracts/stable_token` y `contracts/mock_router`.
 
-🔗 Variables de entorno
-En /frontend/.env.local definí tus direcciones:
+## Variables de entorno
 
-bash
-Copiar código
-NEXT_PUBLIC_STARKNET_RPC_URL="https://starknet-sepolia.public.blastapi.io/rpc/v0_9"
-NEXT_PUBLIC_VAULT="0x00117cf9260c1915add213a42b43e23a2b57ad478616689da82cda660fec8b9b"
-NEXT_PUBLIC_STABLE="0x0599d31548a3bf381aeba06a2416efb578aecc57eaca955924a79d44d132ea6d"
-NEXT_PUBLIC_COLLATERAL="0x0158cd90167c92bf1a3c610e1ca06e39f964b74207f0bf8ecf724c0cd933ebb7"
-NEXT_PUBLIC_ORACLE="0x07ad6fd716d4ef496d0aecf4430fe4dfe36f17208c0653146065bba4a9793afa"
-🌍 Deploy en Vercel
-El proyecto está listo para deploy automático desde main.
-En Vercel → Settings → Environment Variables, agregá las mismas claves que en .env.local.
+Están en [`frontend/.env.example`](frontend/.env.example). Son todas públicas (`NEXT_PUBLIC_*`): RPC de Sepolia y direcciones de contratos.
 
-🧪 Desarrollo y pruebas
-bash
-Copiar código
-pnpm lint
-pnpm test
-O directamente en el contenedor dev:
+| Variable | Para qué |
+|----------|----------|
+| `NEXT_PUBLIC_RPC` | RPC de Starknet Sepolia |
+| `NEXT_PUBLIC_VAULT` | Contrato VaultManager |
+| `NEXT_PUBLIC_STABLE` | Token sUSD |
+| `NEXT_PUBLIC_COLLATERAL` | Token de colateral (tBTC) |
+| `NEXT_PUBLIC_ORACLE` | Oráculo de precio BTC/USD |
+| `NEXT_PUBLIC_DEX_KIND` | `mock`, `jedi` o `ekubo` |
+| `NEXT_PUBLIC_DEX_ROUTER` | Router del swap |
+| `NEXT_PUBLIC_USDT` | Token USDT |
 
-bash
-Copiar código
-Ctrl + Shift + P → "Dev Containers: Reopen in Container"
-🧾 Licencia
-MIT © 2025 santi-ms
+### Contratos desplegados en Sepolia
 
-💬 Contacto
-📧 GitHub: @santi-ms
-🌐 Web: https://stablebtc.vercel.app
+| Contrato | Dirección |
+|----------|-----------|
+| VaultManager | `0x00117cf9260c1915add213a42b43e23a2b57ad478616689da82cda660fec8b9b` |
+| sUSD | `0x0599d31548a3bf381aeba06a2416efb578aecc57eaca955924a79d44d132ea6d` |
+| Colateral (tBTC) | `0x0158cd90167c92bf1a3c610e1ca06e39f964b74207f0bf8ecf724c0cd933ebb7` |
+| Oráculo | `0x07ad6fd716d4ef496d0aecf4430fe4dfe36f17208c0653146065bba4a9793afa` |
 
-Construido con ❤️ sobre Starknet — Proyecto StableBTC 2025
+## Estado y próximos pasos
+
+Es un MVP de hackatón. Queda pendiente:
+
+- Tests de los contratos con snforge.
+- Cobrar la stability fee (el parámetro existe en el contrato pero todavía no se aplica).
+- Un bot keeper que ejecute liquidaciones.
+- Reemplazar el oráculo mock por un feed de precios real.
+
+## Autor
+
+Santino Martins · [@santi-ms](https://github.com/santi-ms)
