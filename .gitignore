@@ -1,19 +1,33 @@
-# General
+# Sistema y editores
 .DS_Store
-node_modules
-dist
-build
+.vscode/
+.idea/
+*.log
 
-# Devcontainer
-.devcontainer/*.log
-
-# Frontend
-frontend/.next
-frontend/out
-
-# Rust/Cairo
-target
-contracts/target
-
-# pnpm
+# Node
+node_modules/
+dist/
+build/
 pnpm-lock.yaml
+
+# Variables de entorno (nunca subir valores reales)
+.env
+.env.*
+!.env.example
+
+# Frontend (Next.js)
+frontend/.next/
+frontend/out/
+frontend/.vercel/
+*.tsbuildinfo
+
+# Cairo / Starknet Foundry
+target/
+.snfoundry_cache/
+snfoundry_trace/
+coverage/
+profile/
+
+# Cuentas y keystores de Starknet (contienen claves privadas)
+*accounts*.json
+*keystore*.json
